@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Domain-Specific LLM Fine-Tuning Studio</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #0a0c12; color: #f3f4f6; margin: 0; padding: 28px; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card { background: #121520; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    input { background: #090b10; border: 1px solid rgba(255,255,255,0.14); border-radius: 9px; color: #fff; padding: 8px 10px; margin-right: 8px; }
+    button { background: #8b5cf6; color: #fff; border: none; border-radius: 9px; padding: 9px 15px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Domain-Specific LLM Fine-Tuning Studio (LoRA / QLoRA)</h1>
+    <div class="card">
+      <input id="model" value="Qwen3-4B" />
+      <input id="params" type="number" value="4" step="0.5" />B
+      <input id="rank" type="number" value="16" /> rank
+      <button onclick="runTrain()">Estimate VRAM &amp; Run SFT</button>
+    </div>
+    <div id="out"></div>
+  </div>
+  <script>
+    async function runTrain() {
+      const base_model = document.getElementById("model").value;
+      const params_b = parseFloat(document.getElementById("params").value);
+      const rank = parseInt(document.getElementById("rank").value);
+      const d = await (await fetch("/api/train", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({base_model, params_b, rank, use_4bit: true, epochs: 3}) })).json();
+      document.getElementById("out").innerHTML = `<div class="card"><b>${d.method}</b> on ${d.base_model}: Estimated VRAM <b>${d.total_vram_gb} GB</b> • Trainable Params: <b>${d.trainable_pct}%</b><br><br>${d.loss_curve.map(x => `Epoch ${x.epoch}: loss=${x.train_loss}, ppl=${x.perplexity}`).join("<br>")}</div>`;
+    }
+  </script>
+</body>
+</html>
